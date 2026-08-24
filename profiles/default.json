@@ -1,0 +1,32 @@
+{
+  "name": "SDL standard gamepad (fallback)",
+  "match": ["*"],
+  "axes": {
+    "pan": 0,
+    "tilt": 1,
+    "zoom": 3,
+    "zoom_out_trigger": 4,
+    "zoom_in_trigger": 5
+  },
+  "invert": {
+    "pan": true,
+    "tilt": true,
+    "zoom": false
+  },
+  "buttons": {
+    "recenter": 0,
+    "ai_toggle": 1,
+    "preset_3": 2,
+    "sleep_toggle": 3,
+    "gimbal_home": 7,
+    "zoom_home": 8,
+    "slow": 9,
+    "fast": 10,
+    "speed_up": 11,
+    "speed_down": 12,
+    "preset_1": 13,
+    "preset_2": 14
+  },
+  "deadzone": 0.15,
+  "trigger_rest": -1.0
+}

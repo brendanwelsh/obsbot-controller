@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# runtime state, not source
+presets.json
+preset-thumbs/
+*.log
+*.bak
+
+.DS_Store
+Thumbs.db

@@ -1,0 +1,28 @@
+{
+  "camera": "OBSBOT Tiny 3",
+  "update_hz": 30.0,
+  "speeds": {
+    "pan_dps": 140.0,
+    "tilt_dps": 92.0,
+    "zoom_units_per_s": 60.0
+  },
+  "expo": 0.6,
+  "modifiers": {
+    "slow": 0.35,
+    "fast": 2.0
+  },
+  "ignore_controllers": [
+    "Keychron"
+  ],
+  "controller": {
+    "name": "DualSense Wireless Controller",
+    "guid": "030057564c050000e60c000000016800"
+  },
+  "ai_off_on_start": true,
+  "ai_on_on_exit": false,
+  "ai_track_mode": "human-normal",
+  "recenter_resets_zoom": true,
+  "ui_invert_pan": true,
+  "ui_invert_tilt": true,
+  "face_swap_ab_xy": false
+}

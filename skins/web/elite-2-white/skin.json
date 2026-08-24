@@ -1,0 +1,6 @@
+{
+  "name": "Xbox Elite Series 2 White",
+  "css": "elite2.css",
+  "match": ["xbox", "xinput", "x360", "elite"],
+  "credit": "brendanwelsh/elite-series-2-white"
+}

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OBSBOT Camera</title>
+<style>
+  /* Matches OBS Studio's Yami theme so the dock reads as native. */
+  :root { --bg: #181819; --panel: #232327; --widget: #2b2b2e;
+          --widget-hover: #333338; --border: #101010; --line: #3a3a3e;
+          --text: #e8e8e8; --muted: #909095; --blue: #2f65b5;
+          --blue-hover: #3a76cc; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--text);
+         font-family: "Segoe UI", system-ui, sans-serif; font-size: 12px;
+         display: flex; flex-direction: column; padding: 8px; gap: 8px; }
+  .group { background: var(--panel); border: 1px solid var(--border);
+           border-radius: 4px; padding: 8px; }
+  .group h3 { margin: 0 0 6px; font-size: 11px; font-weight: 600;
+              color: var(--muted); text-transform: none; }
+  button { background: var(--widget); color: var(--text);
+           border: 1px solid var(--border); border-radius: 3px;
+           padding: 5px 8px; font-size: 12px; cursor: pointer; }
+  button:hover { background: var(--widget-hover); }
+  button:active, button.on { background: var(--blue);
+                             border-color: var(--blue); }
+  .row { display: flex; gap: 6px; margin-top: 6px; }
+  .row button { flex: 1; }
+
+  #move-area { display: flex; gap: 10px; align-items: center; }
+  #joystick { width: 108px; height: 108px; border-radius: 50%;
+              background: var(--widget); border: 1px solid var(--border);
+              position: relative; touch-action: none; flex: 0 0 auto; }
+  #knob { width: 38px; height: 38px; border-radius: 50%;
+          background: #47474d; border: 1px solid var(--border);
+          position: absolute; left: 50%; top: 50%;
+          transform: translate(-50%, -50%); pointer-events: none; }
+  #joystick.active #knob { background: var(--blue); }
+  #zoom-col { display: flex; flex-direction: column; gap: 4px;
+              align-items: center; flex: 0 0 auto; }
+  #zoom-col button { width: 34px; }
+  #zoom-slider { writing-mode: vertical-lr; direction: rtl; height: 64px;
+                 accent-color: var(--blue); }
+  #pos { flex: 1; color: var(--muted); line-height: 1.7;
+         font-variant-numeric: tabular-nums; }
+  #pos b { color: var(--text); font-weight: 600; }
+  #status { color: var(--muted); padding: 0 2px; min-height: 15px; }
+  .presets { display: flex; gap: 6px; }
+  .presets button { flex: 1; }
+</style>
+</head>
+<body>
+<div class="group">
+  <h3>Camera</h3>
+  <div id="move-area">
+    <div id="joystick"><div id="knob"></div></div>
+    <div id="zoom-col">
+      <button id="z-in">+</button>
+      <input type="range" id="zoom-slider" min="0" max="100" value="0">
+      <button id="z-out">&minus;</button>
+    </div>
+    <div id="pos">
+      Pan <b id="p-pan">-</b>&deg;<br>
+      Tilt <b id="p-tilt">-</b>&deg;<br>
+      Zoom <b id="p-zoom">-</b>
+    </div>
+  </div>
+  <div class="row">
+    <button id="recenter">Recenter</button>
+    <button id="mode">Mode</button>
+    <button id="sleep">Sleep</button>
+  </div>
+</div>
+<div class="group">
+  <h3>Presets <span style="font-weight:400">(right-click to save)</span></h3>
+  <div class="presets">
+    <button id="pre-1" data-slot="1">1</button>
+    <button id="pre-2" data-slot="2">2</button>
+    <button id="pre-3" data-slot="3">3</button>
+  </div>
+</div>
+<div id="status">connecting...</div>
+<script>
+(function () {
+  "use strict";
+  const API = location.origin.startsWith("http")
+    ? "" : "http://127.0.0.1:8765";
+  const $ = (id) => document.getElementById(id);
+  const post = (cmd, arg) => fetch(API + "/control", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cmd, arg }),
+  }).catch(() => {});
+
+  // joystick
+  const joy = $("joystick"), knob = $("knob");
+  let vec = [0, 0], timer = null, owner = null;
+  joy.addEventListener("pointerdown", (e) => {
+    if (owner !== null) return;   // one pointer owns the joystick
+    owner = e.pointerId;
+    joy.setPointerCapture(e.pointerId);
+    joy.classList.add("active");
+    const r = joy.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const radius = r.width / 2 - 17;
+    const move = (ev) => {
+      if (ev.pointerId !== owner) return;
+      let dx = ev.clientX - cx, dy = ev.clientY - cy;
+      const len = Math.hypot(dx, dy);
+      if (len > radius) { dx *= radius / len; dy *= radius / len; }
+      knob.style.transform =
+        `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      vec = [+(dx / radius).toFixed(3), +(dy / radius).toFixed(3)];
+    };
+    move(e);
+    post("ui_move", vec);
+    if (timer) clearInterval(timer);
+    timer = setInterval(() => post("ui_move", vec), 66);
+    const up = (ev) => {
+      if (ev.pointerId !== owner) return;
+      owner = null;
+      clearInterval(timer);
+      timer = null;
+      joy.classList.remove("active");
+      knob.style.transform = "translate(-50%, -50%)";
+      vec = [0, 0];
+      post("ui_move", vec);
+      joy.removeEventListener("pointermove", move);
+      joy.removeEventListener("pointerup", up);
+      joy.removeEventListener("pointercancel", up);
+    };
+    joy.addEventListener("pointermove", move);
+    joy.addEventListener("pointerup", up);
+    joy.addEventListener("pointercancel", up);
+  });
+
+  // zoom
+  const hold = (el, v) => {
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      post("ui_zoom", v);
+    });
+    const stop = () => post("ui_zoom", 0);
+    el.addEventListener("pointerup", stop);
+    el.addEventListener("pointerleave", stop);
+  };
+  hold($("z-in"), 0.8);
+  hold($("z-out"), -0.8);
+  let sliderBusy = false;
+  const slider = $("zoom-slider");
+  slider.addEventListener("input", () => { sliderBusy = true; });
+  slider.addEventListener("change", () => {
+    post("set_zoom", parseInt(slider.value, 10));
+    setTimeout(() => { sliderBusy = false; }, 800);
+  });
+
+  $("recenter").onclick = () => post("recenter");
+  $("mode").onclick = () => post("ai_toggle");
+  $("sleep").onclick = () => post("sleep_toggle");
+  for (const b of document.querySelectorAll(".presets button")) {
+    b.onclick = () => post("preset_recall", parseInt(b.dataset.slot, 10));
+    b.oncontextmenu = (e) => {
+      e.preventDefault();
+      post("preset_save", parseInt(b.dataset.slot, 10));
+    };
+  }
+
+  async function loop() {
+    try {
+      const s = await (await fetch(API + "/state")).json();
+      $("p-pan").textContent = s.pan ?? "-";
+      $("p-tilt").textContent = s.tilt ?? "-";
+      $("p-zoom").textContent = s.zoom ?? "-";
+      if (!sliderBusy && s.zoom !== undefined && s.zoom !== null)
+        slider.value = s.zoom;
+      $("mode").textContent = s.manual ? "Manual" : "AI Track";
+      $("mode").classList.toggle("on", !!s.manual);
+      $("sleep").textContent = s.asleep ? "Wake" : "Sleep";
+      $("status").textContent =
+        (s.camera_name || "no camera") +
+        (s.connected ? " · " + s.controller : "");
+    } catch (e) {
+      $("status").textContent =
+        "OBSBOT Controller app offline (start it first)";
+    }
+    setTimeout(loop, 200);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>

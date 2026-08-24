@@ -1,0 +1,389 @@
+/*
+-How to use Custom CSS for the GamePad Viewer-
+https://gamepadviewer.com/
+
+Enabling a custom CSS is as easy as adding &css=[url to css file]
+to the end of the url like so:
+https://gamepadviewer.com/?p=1&css=https://gist.github.com/anonymous/526491dc02014099cd14/raw/d7bb0477ba984f794497f3f0f82cb33484dc7889/ps3.css
+
+If you're going to be using custom CSS for the gamepad viewer
+to design your own skin, we're assuming you have some sort of
+basic knowledge on how CSS works. I'd also suggest uploading
+your custom CSS to GitHub's gist as you can easily get the
+direct link for the file by copying the link address on the
+"Raw" button at the top right of the code.
+NOTE: If you're using gist, MAKE SURE TO NAME YOUR CSS FILE!
+It doesn't matter what you call it, so long as it ends in .css
+else the site won't read it and think it's just a plain text.
+
+Each CSS entry must be preceded by '.custom' since that's the 
+hardcoded class for a custom style. It doesn't make sense to 
+change this as you can only have one custom skin loaded at a time.
+
+If you're using images, they have to be uploaded to an image host of
+your choice. Personally, I'd go with Imgur since it's simple to upload
+and get the direct URL of the image. None of the images in this example
+will load because they're pointing to a location relative of the css 
+files, since this is normally in the main CSS file of the site.
+
+The following is a copy of the code used for displaying the PS3 controller
+skin on the Gamepad viewer. You can scroll below and read the comments to
+get an understanding of how the styling works and whatnot. Happy skinning!
+
+P.S. If you use this tool often and would like to 'buy me a coffee' you can
+do so via my paypal: https://paypal.me/mrmcpowned
+
+*/
+
+/*BEGIN PS3 Controller Styling*/
+/*This class defines the base attributes of the skin*/
+.controller.custom {
+  /* The background image is basically the base for the controller's skin. The 
+    PS3 controller's skin can be found at http://mrmcpowned.com/gamepad/elite2-assets/base.png
+    and you can observe it as an example. The sticks, buttons, and directional arrows are missing
+    because their appropriate elements will be incorperated when their styling is defined below.
+    The entirity of the skin's visual styling is done via background images and CSS sprites. */
+  background: url(elite2-assets/base.png);
+  width: 812px;
+  height: 569px;
+}
+.custom.disconnected {
+  /* This class shows an image when the controller is disconnected */
+  background: url(elite2-assets/base-disconnect.png);
+}
+/* This hides the controller's button when disconnected so only the background image remains */
+.custom.disconnected div {
+  display: none;
+}
+.custom .triggers {
+  /* The triggers are housed inside a div, so this sizes the div properly and positions it */
+  width: 558px;
+  height: 65px;
+  position: absolute;
+  left: 129px;
+  top: -80px;
+}
+.custom .trigger {
+  /* These are the actual triggers themselves */
+  width: 86px;
+  height: 95px;
+}
+/* The left and right classes below are used to position the triggers
+within the div they're contained in. Since their positions is realtive
+to the size of the parent element, we simply resize the parent element 
+above to achieve the desired position. */
+.custom .trigger.left {
+  background: url(elite2-assets/Trigger%20Left.png);
+  float: left;
+}
+.custom .trigger.right {
+  background: url(elite2-assets/Trigger%20Right.png);
+  float: right;
+}
+
+/* The bumpers follow the same methodology as the triggers in terms of
+placement */
+.custom .bumpers {
+  position: absolute;
+  width: 571px;
+  height: 71px;
+  left: 120px;
+}
+
+.custom .bumper {
+  width: 177px;
+  height: 71px;
+  /* background: url(elite2-assets/bumpers.png); */
+}
+
+/* Always-visible inputs (DS5-style): gamepadviewer's host stylesheet
+   sets opacity:0 on input elements at rest, so the original Cinzya
+   skin only revealed buttons via .pressed → opacity:1 (now commented
+   out below). Overriding to opacity:1 here keeps every face button,
+   bumper, trigger, stick, and start/back visible at all times so the
+   .pressed state is purely a highlight, not show-on-press. */
+.custom .button,
+.custom .bumper,
+.custom .trigger,
+.custom .stick,
+.custom .back,
+.custom .start {
+  opacity: 1 !important;
+}
+
+.custom .pressed {
+  /* Highlight on press by inverting the button's colors. Black-on-white
+     becomes white-on-black, which reads clearly against the white body
+     without obscuring the button shape. */
+  filter: invert(1);
+}
+.custom .bumper.pressed {
+  /* Bumpers brighten on press rather than invert, so the bumper outline
+     stays consistent with the controller body color. */
+  filter: brightness(2.5);
+}
+.custom .bumper.left {
+  /* Call me lazy or smart, but why should I make 2 bumpers when they're symmetrical
+  and I can just rotate them in the browser? Also, note that you most likely won't need
+  to use a browser speficic prefix unless it's something that is indeed browser specific.
+  NOTE: CLR Browser is basically chrome, so you use '-webkit-' as the browser prefix. */
+  /* -webkit-transform: rotateY(180deg);
+  transform: rotateY(180deg); */
+  background: url(elite2-assets/Bumper%20Left.png);
+  float: left;
+}
+.custom .bumper.right {
+  background: url(elite2-assets/Bumper%20Right.png);
+  float: right;
+}
+/* This bit of code is for the player indicator, which is represented in
+quandrants on the xbox controller. That's note what it's called on the
+PS3 controller but it'd be pointless for me to change the HTML for 
+something as pedantic as a name. */
+.custom .quadrant {
+  position: absolute;
+  background: url(elite2-assets/player-n.png);
+  height: 17px;
+  width: 111px;
+  top: 140px;
+  left: 240px;
+}
+/* Since the player indicator is just a CSS sprite, we change the 
+position of the background to match the player number.
+NOTE: Player orderin starts at 0, so p0 = Player 1 */
+.custom .p0 {
+  background-position: 0 -6px;
+}
+.custom .p1 {
+  background-position: 0 -28px;
+}
+.custom .p2 {
+  background-position: 0 -49px;
+}
+.custom .p3 {
+  background-position: 0 -70px;
+}
+/* This is to size and position the containing div for the 
+start and select buttons. */
+.custom .arrows {
+  position: absolute;
+  width: 157px;
+  height: 39px;
+  top: 138px;
+  left: 327px;
+}
+/* Setting the size and CSS sprite for the start adn select buttons */
+.custom .back,
+.custom .start {
+  width: 36px;
+  height: 36px;
+}
+.custom .back.pressed,
+.custom .start.pressed {
+}
+.custom .back {
+  background: url(elite2-assets/Start.png);
+  float: left;
+  width: 38px;
+}
+.custom .start {
+  background: url(elite2-assets/Select.png);
+  float: right;
+  width: 36px;
+}
+/* Positioning and size of the container for the face buttons */
+.custom .abxy {
+  position: absolute;
+  width: 172px;
+  height: 168px;
+  top: 75px;
+  left: 532px;
+}
+/* base class used to simplify the sprite mapping */
+.custom .button {
+  position: absolute;
+  width: 59px;
+  height: 59px;
+}
+.custom .button.pressed {
+  /* background-position-y: -64px;
+  margin-top: 5px; */
+}
+.custom .a {
+  background: url(elite2-assets/A.png);
+  top: 110px;
+  left: 57px;
+}
+.custom .b {
+  background: url(elite2-assets/B.png);
+  top: 57px;
+  right: 0px;
+}
+.custom .x {
+  background: url(elite2-assets/X.png);
+  top: 55px;
+}
+.custom .y {
+  background: url(elite2-assets/Y.png);
+  left: 58px;
+}
+/* Analog sticks follow the same principles as the triggers in terms of positioning
+Note that the rotation of the sticks in hard coded with javascript, so it applies 
+the CSS inline. */
+.custom .sticks {
+  position: absolute;
+  width: 422px;
+  height: 220px;
+  top: 110px;
+  left: 147px;
+}
+.custom .stick {
+  position: absolute;
+  /* background: url(elite2-assets/thumbs.png); */
+  height: 92px;
+  width: 94px;
+}
+.custom .stick.pressed.left {
+  /* background-position-x: -106px; */
+}
+.custom .stick.pressed.right {
+  /* background-position-x: -211px; */
+}
+.custom .stick.left {
+  background: url(elite2-assets/Stick%20Left.png);
+  top: 0;
+  left: 0;
+}
+.custom .stick.right {
+  background: url(elite2-assets/Stick%20Right.png);
+  top: calc(100% - 96px);
+  left: calc(100% - 101px);
+}
+/* Dpad possitioning and sizing */
+.custom .dpad {
+  position: absolute;
+  /* Container sized + positioned to match the d-pad cutout's bbox in
+     base.png exactly: (227,223)-(380,362), 153x139, center (303, 292)
+     — verified via connected-white-region scan (cutout interior L=255).
+     Matching the bbox 1:1 lets .face children anchored to each edge
+     fall on the cardinal tick marks rather than 26px inside them. */
+  width: 153px;
+  height: 139px;
+  top: 223px;
+  left: 227px;
+  /* dpad.png is a single 136x135 image of the whole d-pad (not a directional
+     sprite as the .face offsets below assume), so render it on the container
+     itself. */
+  background: url(elite2-assets/dpad.png) no-repeat center;
+}
+.custom .face {
+  position: absolute;
+  /* gamepadviewer's default stylesheet sets a background-image on .face that
+     covered the d-pad image set on the .dpad container, so the d-pad only
+     showed transient press-state slices. Force transparent so the container
+     image always renders. (No per-direction press feedback as a result.) */
+  background-image: none !important;
+  background-color: transparent !important;
+}
+.custom .face.up,
+.custom .face.down {
+  width: 38px;
+  height: 52px;
+}
+.custom .face.left,
+.custom .face.right {
+  width: 52px;
+  height: 38px;
+}
+/* .face offsets are computed for the 153x139 container (matching the
+   cutout bbox). up/down are 38x52 horizontally centered: left =
+   (153-38)/2 = 57.5 → 58. left/right are 52x38 vertically centered:
+   top = (139-38)/2 = 50.5 → 51.
+
+   Each face is shifted by half its long-axis length so its CENTER
+   sits on the cardinal tick mark instead of 26px inside the cutout
+   edge — i.e. up/down get top:-26 / top:113, and left/right get
+   left:-26 / right:-26. The bbox extends past the container, which
+   absolute positioning allows. This puts press feedback exactly on
+   the tick marks (1:1). */
+/* Empirical 5px right-shift on every .face after testing on
+   gamepadviewer — press feedback was rendering 5px left of each
+   tick mark, so up/down move from left:58 → 63, .left moves from
+   left:-26 → -21, .right moves from right:-26 → -31. */
+.custom .face.up {
+  left: 63px;
+  top: -26px;
+  background-position: 92px 0px;
+}
+.custom .face.down {
+  left: 63px;
+  top: 113px;
+  background-position: 131px 0;
+}
+.custom .face.left {
+  top: 51px;
+  left: -21px;
+  background-position: 0px 0;
+}
+.custom .face.right {
+  top: 51px;
+  right: -31px;
+  background-position: 53px 0;
+}
+.custom .face.pressed {
+  margin-top: 5px;
+  background-position-y: 52px;
+}
+/* The following entries are empty because I haven't used them yet, but they
+exist for the purpose of displaying a fightstick. Since fightsticks have 
+the left and right triggers and digital buttons, there are separate 
+html items that allow the triggers to be shown as button presses isntead of
+an opacity setting */
+.custom .trigger-button.left {
+}
+.custom .trigger-button.right {
+}
+.custom .trigger-button.left.pressed {
+}
+.custom .trigger-button.right.pressed {
+}
+/* This is where the fight stick CSS would go. The ideal way of 
+showing the input would be to use an image sprite of a fight stick in
+all 8 positions, and change it according to the inputs. The classes 
+themselves are fairly self explanatory. */
+.fstick {
+  position: absolute;
+  width: 136px;
+  height: 135px;
+  top: 224px;
+  left: 230px;
+  /* No default background — directional variants below provide their own.
+     Upstream's unconditional dpad.png here rendered a stray floating d-pad
+     in non-fightstick mode. */
+}
+.fstick.up {
+  background: url(elite2-assets/F-midtop.png);
+}
+.fstick.down {
+  background: url(elite2-assets/F-midbot.png);
+}
+.fstick.left {
+  background: url(elite2-assets/F-midleft.png);
+}
+.fstick.right {
+  background: url(elite2-assets/F-midright.png);
+}
+.fstick.up.right {
+  background: url(elite2-assets/F-topright.png);
+}
+.fstick.up.left {
+  background: url(elite2-assets/F-topleft.png);
+}
+.fstick.down.right {
+  background: url(elite2-assets/F-botright.png);
+}
+.fstick.down.left {
+  background: url(elite2-assets/F-botleft.png);
+}
+
+/*END PS3 Controller Styling*/

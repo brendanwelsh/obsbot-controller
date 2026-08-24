@@ -1,0 +1,6 @@
+{
+  "name": "8BitDo SN30 Pro+",
+  "css": "skin.css",
+  "match": ["nintendo", "switch", "8bitdo", "snes", "sn30"],
+  "credit": "azzco/gamepadviewer-skins (CC0)"
+}

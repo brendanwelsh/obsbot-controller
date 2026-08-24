@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OBSBOT Controller</title>
+<link rel="stylesheet" href="/web/app.css">
+</head>
+<body>
+<div id="shell">
+
+  <header>
+    <div class="brand"><span class="mark"></span>OBSBOT Controller</div>
+    <div id="control-toggle" title="Master switch — Esc turns it off">
+      <span id="control-label">Camera control</span>
+      <label class="switch"><input type="checkbox" id="control-check" checked>
+        <span></span></label>
+    </div>
+    <button id="settings-btn" class="icon" title="Settings">&#9881;</button>
+    <div id="conn-dot" class="dot" title="camera connection"></div>
+  </header>
+
+  <div id="device-row">
+    <div class="dev-avatar">R</div>
+    <div class="dev-info">
+      <div id="camera-name">connecting...</div>
+      <div id="pad-name" class="muted small"></div>
+    </div>
+  </div>
+
+  <div id="toolbar">
+    <button id="snapshot-btn" class="icon" title="Save a still">&#128247;</button>
+    <button id="preview-toggle" class="icon" title="Preview on/off">&#9654;</button>
+    <button id="sleep-btn" class="icon" title="Sleep / wake">&#9211;</button>
+    <button id="recenter-btn" class="icon" title="Reset gimbal + zoom">&#8635;</button>
+    <span class="tb-sep"></span>
+    <button id="keys-btn" class="icon" title="Show control labels">&#9000;</button>
+  </div>
+
+  <nav id="tabs">
+    <button class="tab on" data-tab="control">Console</button>
+    <button class="tab" data-tab="image">Image</button>
+    <button class="tab" data-tab="controller">Controller</button>
+  </nav>
+
+  <!-- ============================ PREVIEW ============================ -->
+  <section class="pane" data-pane="preview">
+    <div class="sect">
+      <h3 class="sect-h">Preview<span class="chev">&#9650;</span></h3>
+      <div class="sect-body" style="padding:0 0 8px">
+        <div id="preview-wrap">
+          <video id="preview" autoplay muted playsinline></video>
+          <div id="preview-msg">Press &#9654; to start the preview</div>
+        </div>
+        <div id="preview-info" class="muted small"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ CONSOLE ============================ -->
+  <section class="pane on" data-pane="control">
+
+    <div class="sect">
+      <h3 class="sect-h">AI Tracking<span class="chev">&#9650;</span></h3>
+      <div class="sect-body">
+        <div class="field">
+          <div class="flabel">Subject tracking
+            <span class="verified" title="Confirmed working on this camera">
+              verified</span></div>
+          <div class="seg" id="seg-track">
+            <button data-v="off">Off</button>
+            <button data-v="on">Follow me</button>
+          </div>
+        </div>
+        <div class="field row">
+          <span id="ai-state" class="muted small"></span>
+          <button id="aitest-btn">Test</button>
+        </div>
+        <div class="field">
+          <div class="flabel">AI mode
+            <span class="verified">camera confirms</span></div>
+          <div class="seg g3" id="seg-workmode">
+            <button data-v="0">Single</button>
+            <button data-v="1">Group</button>
+            <button data-v="2">Voice</button>
+            <button data-v="3">Desk</button>
+            <button data-v="4">Hand</button>
+            <button data-v="5">Whiteboard</button>
+          </div>
+        </div>
+        <details id="unsupported">
+          <summary class="muted small">Where are Full Body / Close-up /
+            tracking speed?</summary>
+          <div class="muted small" style="margin-top:7px; line-height:1.5">
+            On the Tiny 3 the framing options (Full Body, Upper Body,
+            Close-up, Headless, Lower Body) are <b>sub-settings of Auto
+            Zoom</b>, not AI modes — and OBSBOT exposes no command for Auto
+            Zoom or Zone Tracking on any control path, so they are
+            OBSBOT&nbsp;Center-only. The Tiny&nbsp;2 opcodes for them are
+            accepted and ignored by this firmware; I swept 48 of them against
+            the camera's own status to confirm.
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="sect">
+      <h3 class="sect-h">Preset<span class="chev">&#9650;</span></h3>
+      <div class="sect-body">
+        <div id="presets" class="preset-row"></div>
+        <label class="check small muted" style="margin-top:9px">
+          <input type="checkbox" id="preset-store-image">
+          Presets also store image settings &amp; tracking mode</label>
+        <div id="device-presets" class="muted small"></div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <h3 class="sect-h">View and Gimbal<span class="chev">&#9650;</span></h3>
+      <div class="sect-body">
+        <div class="pad-wrap">
+          <button class="padarrow up" data-dx="0" data-dy="-1">&#9650;</button>
+          <button class="padarrow left" data-dx="-1" data-dy="0">&#9664;</button>
+          <button class="padarrow right" data-dx="1" data-dy="0">&#9654;</button>
+          <button class="padarrow down" data-dx="0" data-dy="1">&#9660;</button>
+          <div id="joystick"><div id="joy-knob"></div></div>
+        </div>
+        <div class="field">
+          <div class="flabel">Gimbal Speed</div>
+          <div class="slider-row">
+            <span class="muted small">Slow</span>
+            <input type="range" id="cfg-pan_dps2" min="15" max="180" step="5">
+            <span class="muted small">Fast</span>
+          </div>
+        </div>
+        <div class="field">
+          <div class="flabel">Zoom</div>
+          <div class="slider-row">
+            <button class="hold" id="zoom-out-btn">&minus;</button>
+            <input type="range" id="zoom-slider" min="0" max="100" value="0">
+            <button class="hold" id="zoom-in-btn">+</button>
+            <input type="number" id="zoom-num" min="1" max="2" step="0.01"
+                   value="1.00">
+            <span class="muted small">x</span>
+          </div>
+        </div>
+        <div class="flabel" style="margin-top:12px">Field of view</div>
+        <div class="seg g3" id="seg-fov">
+          <button data-z="0">Wide 86&deg;</button>
+          <button data-z="50">Medium 78&deg;</button>
+          <button data-z="100">Narrow 65&deg;</button>
+        </div>
+        <div class="field">
+          <div class="posbar"><label>Pan</label>
+            <div class="track"><div id="bar-pan" class="fill"></div></div>
+            <span id="val-pan">-</span></div>
+          <div class="posbar"><label>Tilt</label>
+            <div class="track"><div id="bar-tilt" class="fill"></div></div>
+            <span id="val-tilt">-</span></div>
+          <div class="posbar"><label>Zoom</label>
+            <div class="track"><div id="bar-zoom" class="fill"></div></div>
+            <span id="val-zoom">-</span></div>
+        </div>
+        <div class="seg g3">
+          <button id="pt-home-btn">Center</button>
+          <button id="zoom-home-btn">Zoom 1x</button>
+          <button id="reset-all-btn">Reset</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= IMAGE ============================= -->
+  <section class="pane" data-pane="image">
+    <div class="sect">
+      <h3 class="sect-h">Image<span class="chev">&#9650;</span></h3>
+      <div class="sect-body">
+        <div class="field">
+          <div class="flabel">Tone</div>
+          <div class="seg">
+            <button id="wb-cal">Auto-neutral colour</button>
+            <button id="exp-cal">Auto brightness</button>
+          </div>
+          <div id="cal-out" class="muted small" style="margin-top:6px">
+            Start the preview, then press these — they measure the real image
+            and tune the camera until it reads neutral.</div>
+        </div>
+        <div id="img-grid" class="muted small">reading camera...</div>
+        <div class="seg" style="margin-top:10px">
+          <button id="img-reset">Restore startup values</button>
+          <button id="img-defaults">OBSBOT defaults</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================== CONTROLLER ========================== -->
+  <section class="pane" data-pane="controller">
+    <div class="sect">
+      <h3 class="sect-h">Controller<span class="chev">&#9650;</span></h3>
+      <div class="sect-body">
+        <div class="field">
+          <div class="flabel">Active gamepad</div>
+          <select id="pad-select"></select>
+        </div>
+        <div id="viewer-box">
+          <iframe id="viewer-frame"
+                  src="/viewer?embed=1&chromeless=1&keys=1"></iframe>
+        </div>
+        <div class="field row" style="margin:9px 0 4px; gap:8px">
+          <select id="skin-select" title="Auto matches the connected pad">
+          </select>
+          <button id="keys-btn2" style="flex:0 0 auto">Labels</button>
+        </div>
+        <div id="legend"></div>
+        <div id="legend-note" class="muted small"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="status-bar" class="muted small">starting...</div>
+</div>
+
+<!-- ============================ SETTINGS ============================ -->
+<div id="settings-drawer" class="drawer hidden">
+  <div class="drawer-head">
+    <h3>Settings</h3>
+    <button id="settings-close" class="icon">&#10005;</button>
+  </div>
+
+  <div class="sect">
+    <h3 class="sect-h">Controller<span class="chev">&#9650;</span></h3>
+    <div class="sect-body">
+      <label class="check"><input type="checkbox" id="cfg-ui_invert_pan">
+        Invert on-screen pan</label>
+      <label class="check"><input type="checkbox" id="cfg-ui_invert_tilt">
+        Invert on-screen tilt</label>
+      <label class="check"><input type="checkbox" id="cfg-face_swap_ab_xy">
+        Swap A/B and X/Y</label>
+      <button id="calibrate-btn" style="width:100%;margin-top:8px">
+        Calibrate sticks</button>
+    </div>
+  </div>
+
+  <div class="sect">
+    <h3 class="sect-h">Speeds<span class="chev">&#9650;</span></h3>
+    <div class="sect-body">
+      <label class="slabel">Pan speed <span id="v-pan_dps"></span>&deg;/s
+        <input type="range" id="cfg-pan_dps" min="10" max="180" step="5"></label>
+      <label class="slabel">Tilt speed <span id="v-tilt_dps"></span>&deg;/s
+        <input type="range" id="cfg-tilt_dps" min="10" max="120" step="5"></label>
+      <label class="slabel">Zoom speed <span id="v-zoom_units_per_s"></span>/s
+        <input type="range" id="cfg-zoom_units_per_s" min="10" max="150"
+               step="5"></label>
+      <label class="slabel">Stick response <span id="v-expo"></span>
+        <input type="range" id="cfg-expo" min="0" max="1" step="0.05"></label>
+    </div>
+  </div>
+
+  <div class="sect">
+    <h3 class="sect-h">Behaviour<span class="chev">&#9650;</span></h3>
+    <div class="sect-body">
+      <label class="check"><input type="checkbox" id="cfg-recenter_resets_zoom">
+        Reset also resets zoom</label>
+      <label class="check"><input type="checkbox" id="cfg-ai_on_on_exit">
+        Re-enable AI tracking on exit</label>
+      <div class="flabel" style="margin-top:10px">Preview resolution</div>
+      <select id="preview-res">
+        <option value="1920x1080" selected>1080p</option>
+        <option value="3840x2160">4K</option>
+        <option value="2560x1440">1440p</option>
+        <option value="1280x720">720p</option>
+      </select>
+      <div class="flabel" style="margin-top:10px">Camera</div>
+      <select id="preview-device"></select>
+    </div>
+  </div>
+
+  <div class="sect">
+    <h3 class="sect-h">Links<span class="chev">&#9650;</span></h3>
+    <div class="sect-body small muted">
+      OBS dock: <code>http://127.0.0.1:8765/obs-dock</code><br>
+      Overlay: <code>http://127.0.0.1:8765/viewer?transparent=1&amp;keys=1</code>
+    </div>
+  </div>
+</div>
+
+<div id="cal-modal" class="modal hidden">
+  <div class="modal-box">
+    <h3>Controller calibration</h3>
+    <p id="cal-prompt">...</p>
+    <button id="cal-cancel">Cancel</button>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+<canvas id="grab-canvas" class="hidden"></canvas>
+<script src="/web/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Controller Viewer</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: #141416; font-family: "Segoe UI", sans-serif;
+         display: flex; flex-direction: column; overflow: hidden;
+         color: #e6e6ea; }
+  body.transparent { background: transparent; }
+  #bar { display: flex; gap: 8px; align-items: center; padding: 6px 10px;
+         background: #1d1d20; border-bottom: 1px solid #000; flex: 0 0 auto; }
+  body.transparent #bar, body.chromeless #bar { display: none; }
+  select, button { background: #2a2a2e; color: #ddd; border: 1px solid #444;
+                   padding: 3px 8px; border-radius: 5px; font-size: 12px;
+                   cursor: pointer; }
+  button.on { background: #e01f26; border-color: #e01f26; color: #fff; }
+  #status { font-size: 11px; color: #8a8a8a; margin-left: auto; }
+  #stage { flex: 1 1 auto; position: relative; overflow: hidden; }
+  /* GPV base rules that custom skins rely on */
+  .controller { position: absolute; top: 50%; left: 50%;
+                transform: translate(-50%, -50%); }
+  .clear { clear: both; display: block; }
+  /* key/label overlay */
+  #keys { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+  #keys.hidden { display: none; }
+  #keys svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .keychip { position: absolute; background: rgba(20,20,22,.92);
+             border: 1px solid #3a3a42; border-left: 3px solid #e01f26;
+             border-radius: 4px; padding: 3px 6px; font-size: 10.5px;
+             line-height: 1.2; transform: translateY(-50%);
+             box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  .keychip.right { text-align: right; }
+  .keychip.right { border-left: none; border-right: 3px solid #e01f26; }
+  .keychip.right.axis { border-right-color: #2f8fe0; }
+  .keychip.axis { border-left-color: #2f8fe0; }
+  .keychip.axis b { color: #6ab7ff; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <select id="skinsel"></select>
+  <button id="keys-toggle" title="Show what each control does">Show keys</button>
+  <span id="status">connecting...</span>
+</div>
+<div id="stage">
+  <div id="keys" class="hidden"></div>
+</div>
+<script src="/web/renderer.js"></script>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  if (params.get("transparent")) document.body.classList.add("transparent");
+  if (params.get("chromeless")) document.body.classList.add("chromeless");
+
+  const stage = document.getElementById("stage");
+  const renderer = new GPVRenderer(stage);
+  const sel = document.getElementById("skinsel");
+  const statusEl = document.getElementById("status");
+  const keysBox = document.getElementById("keys");
+  const keysBtn = document.getElementById("keys-toggle");
+  let skins = [];
+  let userChoice = params.get("skin") || localStorage.getItem("gpv_skin") || "";
+  let currentSkin = "";
+  let lastController = null;
+  let lastState = null;
+
+  const ACTION_LABELS = {
+    pan: "Pan", tilt: "Tilt", zoom: "Zoom",
+    zoom_in_trigger: "Zoom in", zoom_out_trigger: "Zoom out",
+    recenter: "Recenter", gimbal_home: "Center pan/tilt",
+    zoom_home: "Reset zoom", ai_toggle: "Manual / AI",
+    sleep_toggle: "Sleep / wake", slow: "Precision (hold)",
+    fast: "Turbo (hold)", zoom_full_in: "Zoom to max",
+    zoom_full_out: "Zoom to min", preset_1: "Preset 1",
+    preset_2: "Preset 2", preset_3: "Preset 3",
+    zoom_in: "Zoom in", zoom_out: "Zoom out",
+  };
+
+  // ---- keys overlay ------------------------------------------------------
+  let keysOn = localStorage.getItem("gpv_keys") === "1"
+               || params.get("keys") === "1";
+  function applyKeysVisibility() {
+    keysBox.classList.toggle("hidden", !keysOn);
+    keysBtn.classList.toggle("on", keysOn);
+    keysBtn.textContent = keysOn ? "Hide keys" : "Show keys";
+    if (keysOn) drawKeys();
+  }
+  keysBtn.onclick = () => {
+    keysOn = !keysOn;
+    localStorage.setItem("gpv_keys", keysOn ? "1" : "0");
+    applyKeysVisibility();
+  };
+
+  function drawKeys() {
+    if (!keysOn || !lastState) return;
+    const stageRect = stage.getBoundingClientRect();
+    const items = [];
+    const seen = new Set();
+    const add = (el, text, isAxis) => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (!r.width && !r.height) return;
+      items.push({
+        x: r.left - stageRect.left + r.width / 2,
+        y: r.top - stageRect.top + r.height / 2,
+        text, isAxis,
+      });
+    };
+    for (const [action, idx] of Object.entries(lastState.mapping_axes || {})) {
+      const key = "a" + idx;
+      if (seen.has(key + action)) continue;
+      seen.add(key + action);
+      add(renderer.elementForAxis(idx), ACTION_LABELS[action] || action, true);
+    }
+    const swap = lastState.config && lastState.config.face_swap_ab_xy;
+    const swapIdx = (i) => (swap && i < 4 ? [1, 0, 3, 2][i] : i);
+    for (const [action, idx] of
+         Object.entries(lastState.mapping_buttons || {})) {
+      add(renderer.elementForButton(swapIdx(idx)),
+          ACTION_LABELS[action] || action, false);
+    }
+    // merge labels that land on the same element (e.g. pan+tilt on one stick)
+    const merged = [];
+    for (const it of items) {
+      const hit = merged.find((m) => Math.abs(m.x - it.x) < 6
+                                  && Math.abs(m.y - it.y) < 6);
+      if (hit) hit.text += " / " + it.text;
+      else merged.push({ ...it });
+    }
+    // anchor the label columns to the controller, not the window edges
+    const cRect = renderer.controllerEl().getBoundingClientRect();
+    const padL = Math.max(6, cRect.left - stageRect.left - 14);
+    const padR = Math.max(6, stageRect.right - cRect.right - 14);
+    const midX = (cRect.left - stageRect.left) + cRect.width / 2;
+    const left = merged.filter((m) => m.x < midX)
+      .sort((a, b) => a.y - b.y);
+    const right = merged.filter((m) => m.x >= midX)
+      .sort((a, b) => a.y - b.y);
+    // de-overlap vertically within each column
+    const spread = (list) => {
+      const gap = 22;
+      let prev = -Infinity;
+      for (const m of list) {
+        m.ly = Math.max(m.y, prev + gap);
+        prev = m.ly;
+      }
+      const over = list.length
+        ? list[list.length - 1].ly - (stageRect.height - 8) : 0;
+      if (over > 0) for (const m of list) m.ly -= over;
+    };
+    spread(left);
+    spread(right);
+
+    const lx = padL, rx = stageRect.width - padR;
+    let html = `<svg>`;
+    for (const m of left) {
+      html += `<line x1="${lx}" y1="${m.ly}" x2="${m.x}" y2="${m.y}"
+                stroke="${m.isAxis ? '#2f8fe0' : '#e01f26'}"
+                stroke-width="1" opacity=".6"/>
+               <circle cx="${m.x}" cy="${m.y}" r="2.5"
+                fill="${m.isAxis ? '#2f8fe0' : '#e01f26'}" opacity=".85"/>`;
+    }
+    for (const m of right) {
+      html += `<line x1="${rx}" y1="${m.ly}" x2="${m.x}" y2="${m.y}"
+                stroke="${m.isAxis ? '#2f8fe0' : '#e01f26'}"
+                stroke-width="1" opacity=".6"/>
+               <circle cx="${m.x}" cy="${m.y}" r="2.5"
+                fill="${m.isAxis ? '#2f8fe0' : '#e01f26'}" opacity=".85"/>`;
+    }
+    html += `</svg>`;
+    // keep chips inside their column so long labels wrap instead of clipping
+    const wL = Math.max(64, lx - 6), wR = Math.max(64, stageRect.width - rx - 6);
+    for (const m of left) {
+      html += `<div class="keychip right${m.isAxis ? " axis" : ""}"
+                style="right:${stageRect.width - lx}px; top:${m.ly}px;
+                max-width:${wL}px">${m.text}</div>`;
+    }
+    for (const m of right) {
+      html += `<div class="keychip${m.isAxis ? " axis" : ""}"
+                style="left:${rx}px; top:${m.ly}px;
+                max-width:${wR}px">${m.text}</div>`;
+    }
+    keysBox.innerHTML = html;
+  }
+  window.addEventListener("resize", drawKeys);
+  // The skin's CSS may land after the first draw, leaving zero-size elements
+  // and an empty overlay; keep retrying until chips actually render.
+  setInterval(() => {
+    if (keysOn && lastState && !keysBox.querySelector(".keychip")) drawKeys();
+  }, 700);
+  new ResizeObserver(() => { if (keysOn) drawKeys(); })
+    .observe(renderer.controllerEl());
+
+  // ---- skins -------------------------------------------------------------
+  function pickForController(name) {
+    const n = (name || "").toLowerCase();
+    for (const s of skins) {
+      if ((s.match || []).some((m) => n.includes(m.toLowerCase()))) return s.id;
+    }
+    return skins.length ? skins[0].id : "";
+  }
+
+  function applySkin(id) {
+    const s = skins.find((x) => x.id === id) || skins[0];
+    if (!s || s.id === currentSkin) return;
+    currentSkin = s.id;
+    sel.value = userChoice ? s.id : "";
+    renderer.setSkin(s.css, () => setTimeout(drawKeys, 60), () => {
+      currentSkin = "";
+      statusEl.textContent = `skin failed to load: ${s.name}`;
+    });
+  }
+
+  fetch("/skins-list").then((r) => r.json()).then((list) => {
+    skins = list;
+    sel.innerHTML = '<option value="">Auto (match controller)</option>' +
+      list.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
+    sel.value = userChoice && skins.some((s) => s.id === userChoice)
+      ? userChoice : "";
+    sel.onchange = () => {
+      userChoice = sel.value;
+      if (userChoice) localStorage.setItem("gpv_skin", userChoice);
+      else localStorage.removeItem("gpv_skin");
+      currentSkin = "";
+      applySkin(userChoice || pickForController(lastController));
+    };
+    applySkin(userChoice || pickForController(lastController));
+  });
+
+  applyKeysVisibility();
+
+  let lastMapKey = "";
+  async function loop() {
+    try {
+      const s = await (await fetch("/state")).json();
+      lastState = s;
+      renderer.update(s);
+      if (s.controller && s.controller !== lastController) {
+        lastController = s.controller;
+        if (!userChoice) applySkin(pickForController(lastController));
+      }
+      const mapKey = JSON.stringify([s.mapping_axes, s.mapping_buttons,
+                                     s.config && s.config.face_swap_ab_xy]);
+      if (mapKey !== lastMapKey) {
+        lastMapKey = mapKey;
+        drawKeys();
+      }
+      statusEl.textContent = s.connected
+        ? `${s.controller} - ${s.manual ? "Manual" : "AI"} - ` +
+          `pan ${s.pan ?? "-"} tilt ${s.tilt ?? "-"} zoom ${s.zoom ?? "-"}`
+        : "no controller connected";
+    } catch (e) {
+      statusEl.textContent = "app offline";
+    }
+    setTimeout(loop, 33);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>

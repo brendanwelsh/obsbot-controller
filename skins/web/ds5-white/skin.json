@@ -1,0 +1,6 @@
+{
+  "name": "DualSense White (PS5)",
+  "css": "style.css",
+  "match": ["dualsense", "dualshock", "wireless controller", "ps5", "ps4"],
+  "credit": "brendanwelsh/playstation-ds5-white"
+}
